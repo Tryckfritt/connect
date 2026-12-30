@@ -1,4 +1,7 @@
-# Tryckfritt Connect
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/connect-dark.svg">
+  <img alt="Tryckfritt Connect" src="assets/connect-light.svg" width="560">
+</picture>
 
 **Give your AI the power to print.**
 
