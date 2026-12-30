@@ -1,0 +1,180 @@
+{
+  "name": "Chat with your print shop (Tryckfritt MCP)",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "8de3e164-3884-50a0-83c0-9123c128769b",
+      "name": "When Chat Message Received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        200,
+        300
+      ],
+      "webhookId": "4b049364-0f9d-57e5-a5e4-4d24334e86c3"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You help the user get their logo or text printed on garments with Tryckfritt. Follow the server's instructions. Show the preview image and give the user the studio_url and, when they want to order, the confirm_url. Never take payment: the user reviews and pays on tryckfritt.se. Answer in the user's language."
+        }
+      },
+      "id": "b4180261-c90f-5a38-ae31-e4043efc21dc",
+      "name": "Print Shop AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-5-5",
+          "cachedResultName": "Claude Sonnet 5.5"
+        },
+        "options": {}
+      },
+      "id": "6ab28b21-b518-56c4-8945-d3d786c76268",
+      "name": "Claude Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        380,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 20
+      },
+      "id": "692f9a5b-d051-54d9-b7fd-b16d81900dc2",
+      "name": "Conversation Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        540,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "endpointUrl": "https://tryckfritt.se/mcp",
+        "serverTransport": "httpStreamable",
+        "options": {}
+      },
+      "id": "af678af8-708a-5623-8253-119b1a8f834f",
+      "name": "Tryckfritt MCP Tools",
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.1,
+      "position": [
+        700,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Chat with your print shop (Tryckfritt MCP)\n\n### How it works\n\nAn AI agent connected to Tryckfritt's MCP server through **Tryckfritt MCP Tools**. Ask for example *\"A black hoodie with a small sun on the chest\"* or *\"Our logo on 10 white t-shirts, everyone picks their size\"*. The agent uploads the image, designs the garment and shows a preview, then gives you your own studio page and an order link where you **review and pay** on tryckfritt.se. The agent never takes payment.\n\n### Setup steps\n\n- No account or API key is needed for Tryckfritt: **Tryckfritt MCP Tools** connects to `https://tryckfritt.se/mcp` (HTTP Streamable).\n- Add your Anthropic credential to **Claude Chat Model**, or swap in any chat model node.\n- Open the chat and ask for a print to test it.\n\n### Customization\n\n- Change the system message in **Print Shop AI Agent** to match your shop, team or event.\n- Embed the chat on your website with the Chat Trigger's public mode.\n- Approved Tryckfritt partners can add `?partner=YOUR_CODE` to the endpoint URL to earn on the orders (see tryckfritt.se/developers).\n- Delivery is within Sweden, or free pickup in Iggesund.",
+        "height": 800,
+        "width": 480
+      },
+      "id": "8a404559-0c6b-58d5-9a75-3ea965107cf3",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -400,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Chat\n\nYour messages start the agent.",
+        "height": 340,
+        "width": 200,
+        "color": 7
+      },
+      "id": "48d5f771-8722-5e8b-9bad-e5d5129e1fb9",
+      "name": "Chat Trigger Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        140,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Agent and Tryckfritt tools\n\nThe agent uses the chat model, keeps the last 20 messages and calls Tryckfritt's tools over MCP.",
+        "height": 560,
+        "width": 560,
+        "color": 7
+      },
+      "id": "c667b168-835c-5553-ae0b-1bdec8931af4",
+      "name": "Agent Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        340,
+        120
+      ]
+    }
+  ],
+  "connections": {
+    "When Chat Message Received": {
+      "main": [
+        [
+          {
+            "node": "Print Shop AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Print Shop AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversation Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Print Shop AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tryckfritt MCP Tools": {
+      "ai_tool": [
+        [
+          {
+            "node": "Print Shop AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}

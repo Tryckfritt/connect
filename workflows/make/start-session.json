@@ -1,0 +1,33 @@
+{
+  "name": "Tryckfritt | Open a studio",
+  "flow": [
+    {
+      "id": 1,
+      "module": "http:ActionSendData",
+      "version": 3,
+      "parameters": { "handleErrors": true },
+      "mapper": {
+        "url": "https://tryckfritt.se/mcp",
+        "method": "post",
+        "headers": [],
+        "qs": [],
+        "bodyType": "raw",
+        "contentType": "application/json",
+        "data": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"start_session\",\"arguments\":{}}}",
+        "parseResponse": true,
+        "timeout": "90",
+        "rejectUnauthorized": true
+      },
+      "metadata": { "designer": { "x": 0, "y": 0, "name": "Start Tryckfritt session" } }
+    },
+    {
+      "id": 2,
+      "module": "json:ParseJSON",
+      "version": 1,
+      "parameters": { "type": "" },
+      "mapper": { "json": "{{1.data.result.content[1].text}}" },
+      "metadata": { "designer": { "x": 300, "y": 0, "name": "Read studio URL and workspace" } }
+    }
+  ],
+  "metadata": { "version": 1, "instant": false, "scenario": { "sequential": false } }
+}

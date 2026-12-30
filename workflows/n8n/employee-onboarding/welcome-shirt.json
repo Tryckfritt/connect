@@ -1,0 +1,520 @@
+{
+  "name": "Welcome t-shirt for a new colleague (Tryckfritt)",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Welcome t-shirt for a new colleague",
+        "formDescription": "Fill in the new colleague. You get a preview with your logo and review the order before anything is paid.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Name",
+              "placeholder": "Alex Andersson",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Size",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "XS"
+                  },
+                  {
+                    "option": "S"
+                  },
+                  {
+                    "option": "M"
+                  },
+                  {
+                    "option": "L"
+                  },
+                  {
+                    "option": "XL"
+                  },
+                  {
+                    "option": "XXL"
+                  },
+                  {
+                    "option": "3XL"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "placeholder": "alex@company.se"
+            },
+            {
+              "fieldLabel": "Street address"
+            },
+            {
+              "fieldLabel": "Postal code"
+            },
+            {
+              "fieldLabel": "City"
+            }
+          ]
+        },
+        "options": {
+          "path": "tryckfritt-welcome-shirt",
+          "buttonLabel": "Create the shirt"
+        }
+      },
+      "id": "11542632-0731-5ad0-841c-e6941ed89b36",
+      "name": "When New Colleague Form Submitted",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        200,
+        300
+      ],
+      "webhookId": "04699d22-b243-58d8-bc4e-c063645ca136"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "86fe59f5-c63f-5d01-ada0-2726cea22fdb",
+              "name": "logo_url",
+              "value": "https://tryckfritt.se/static/tryckfritt/logga.png",
+              "type": "string"
+            },
+            {
+              "id": "29ddb313-5547-54b5-a94d-0298af05165f",
+              "name": "company",
+              "value": "Your Company AB",
+              "type": "string"
+            },
+            {
+              "id": "fe2ecca6-dccd-50a4-9052-bbd2326977c0",
+              "name": "garment",
+              "value": "Tee",
+              "type": "string"
+            },
+            {
+              "id": "8f16e7ed-dffa-5f1e-ab51-0d46b8ba16ce",
+              "name": "colour",
+              "value": "White",
+              "type": "string"
+            },
+            {
+              "id": "ff95d961-fa9a-5db2-88d0-0ba262265c9b",
+              "name": "placement",
+              "value": "small on the left chest",
+              "type": "string"
+            },
+            {
+              "id": "610ef59a-c35e-5770-ab9b-65233c42ff66",
+              "name": "width_mm",
+              "value": 90,
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "e6ebf306-7a1e-5e54-9aa0-22c97fff9b19",
+      "name": "Set Garment Parameters",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        420,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://tryckfritt.se/mcp",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json, text/event-stream"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({jsonrpc: '2.0', id: 1, method: 'tools/call', params: {name: 'start_session', arguments: {} } }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "51c5964d-db1d-5eac-9c6a-7801ab34c734",
+      "name": "Start Tryckfritt Session",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://tryckfritt.se/mcp",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json, text/event-stream"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({jsonrpc: '2.0', id: 1, method: 'tools/call', params: {name: 'list_garments', arguments: {} } }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "8edb8261-bb19-5743-bae7-4b73192f42d1",
+      "name": "List Available Garments",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        900,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Finds the garment and colour by name, so the workflow keeps working if Tryckfritt's ids change.\nconst inst = $('Set Garment Parameters').first().json;\nconst lista = JSON.parse($input.first().json.result.content[0].text).garments;\nconst plagg = lista.find(g => g.name.toLowerCase() === String(inst.garment).toLowerCase());\nif (!plagg) throw new Error('No garment called \"' + inst.garment + '\". Available: ' + lista.map(g => g.name).join(', '));\nconst farg = plagg.colors.find(c => c.name.toLowerCase() === String(inst.colour).toLowerCase());\nif (!farg) throw new Error('No colour \"' + inst.colour + '\" for ' + plagg.name + '. Available: ' + plagg.colors.map(c => c.name).join(', '));\nreturn [{ json: { product_id: plagg.id, color_id: farg.id, garment: plagg.name, colour: farg.name, sizes: plagg.sizes } }];"
+      },
+      "id": "6eca6823-99db-5c75-a287-cd2e47180f4d",
+      "name": "Find Garment and Colour",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://tryckfritt.se/mcp",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json, text/event-stream"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({jsonrpc: '2.0', id: 1, method: 'tools/call', params: {name: 'upload_artwork', arguments: {workspace: JSON.parse($('Start Tryckfritt Session').first().json.result.content[0].text).workspace, image_url: $('Set Garment Parameters').first().json.logo_url} } }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "f44e9f4f-d073-585b-b3d3-2dbd42a2fe4b",
+      "name": "Upload Logo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1380,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://tryckfritt.se/mcp",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json, text/event-stream"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({jsonrpc: '2.0', id: 1, method: 'tools/call', params: {name: 'design_garment', arguments: {workspace: JSON.parse($('Start Tryckfritt Session').first().json.result.content[0].text).workspace, artwork_id: JSON.parse($('Upload Logo').first().json.result.content[0].text).artwork_id, product_id: $('Find Garment and Colour').first().json.product_id, color_id: $('Find Garment and Colour').first().json.color_id, instruction: $('Set Garment Parameters').first().json.placement, width_mm: Number($('Set Garment Parameters').first().json.width_mm)} } }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "297c891b-4d3c-54b4-8649-63cde33bc751",
+      "name": "Place Logo on Shirt",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1600,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://tryckfritt.se/mcp",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json, text/event-stream"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({jsonrpc: '2.0', id: 1, method: 'tools/call', params: {name: 'request_order', arguments: {workspace: JSON.parse($('Start Tryckfritt Session').first().json.result.content[0].text).workspace, designs: [{artwork_id: JSON.parse($('Upload Logo').first().json.result.content[0].text).artwork_id, version: JSON.parse($('Place Logo on Shirt').first().json.result.content[0].text).version}], sizes: {[$('Set Garment Parameters').first().json.Size]: 1}, contact: {name: $('Set Garment Parameters').first().json.Name, email: $('Set Garment Parameters').first().json.Email || undefined, company: $('Set Garment Parameters').first().json.company, address: $('Set Garment Parameters').first().json['Street address'] || undefined, postal_code: $('Set Garment Parameters').first().json['Postal code'] || undefined, city: $('Set Garment Parameters').first().json.City || undefined}, notes: 'Welcome shirt for ' + $('Set Garment Parameters').first().json.Name + ' (made with n8n)'} } }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "777ec0f1-e0f0-5d06-86eb-73a398c08ff6",
+      "name": "Prepare Order",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1860,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Stops with a clear message if Tryckfritt answered with an error (MCP sends errors as isError in a normal response).\nconst svar = $input.first().json;\nconst r = svar.result || {};\nconst text = (r.content && r.content[0] && r.content[0].text) || '';\nif (svar.error || r.isError) {\n  throw new Error('Tryckfritt: ' + (svar.error ? svar.error.message : text));\n}\nreturn [{ json: JSON.parse(text) }];"
+      },
+      "id": "5cd22795-1dcb-579c-a214-20a52b321417",
+      "name": "Check Order Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2080,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "redirect",
+        "redirectUrl": "={{ $('Check Order Response').first().json.confirm_url }}"
+      },
+      "id": "4e665191-e898-590e-ad64-d8fce1e37df2",
+      "name": "Open Order for Review",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        2340,
+        300
+      ],
+      "webhookId": "b53464d6-2d06-5bab-a5a3-9c426fe47b9b"
+    },
+    {
+      "parameters": {
+        "content": "## Welcome t-shirt for a new colleague (Tryckfritt)\n\n### How it works\n\nA new colleague's name and size come in through a form. The workflow starts a Tryckfritt session, finds the garment and colour from **Set Garment Parameters** by name, uploads your logo, places it on the shirt and prepares the order. It checks the response and redirects to the order on tryckfritt.se, where you **review and pay**. Nothing is ordered or paid inside n8n, and Tryckfritt prints and ships the shirt.\n\n### Setup steps\n\n- No account or API key is needed: the HTTP Request nodes call Tryckfritt's public MCP endpoint `https://tryckfritt.se/mcp` with plain JSON-RPC.\n- In **Set Garment Parameters**, set `logo_url` (a public PNG, JPG, WebP, SVG or PDF), `company`, `garment`, `colour`, `placement` and `width_mm`.\n- Open the form's test URL, submit a sample colleague and check that you land on the prepared order.\n- Activate the workflow and share the production form URL.\n\n### Customization\n\n- Swap the form for your HR system, a new row in Google Sheets or a Slack command. Keep the field names Name, Size, Email, Street address, Postal code and City, or change them in **Prepare Order**.\n- Change `placement` to any wish in plain words, such as \"large on the back\", and `width_mm` for the exact print size.\n- Approved Tryckfritt partners can add `?partner=YOUR_CODE` to the endpoint URL to earn on the orders (see tryckfritt.se/developers).\n- Delivery is within Sweden, or free pickup in Iggesund.",
+        "height": 800,
+        "width": 480
+      },
+      "id": "8a404559-0c6b-58d5-9a75-3ea965107cf3",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -400,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Collect the inputs\n\nThe form gives the colleague's name, size and address; **Set Garment Parameters** adds your logo, company, garment, colour and placement.",
+        "height": 340,
+        "width": 420,
+        "color": 7
+      },
+      "id": "e31d953a-16ac-5765-969a-34d1bde21c7d",
+      "name": "Collect Inputs Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        160,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Find the garment\n\nStarts a Tryckfritt session, lists the garments and picks the configured garment and colour by name, so the workflow keeps working if ids change.",
+        "height": 340,
+        "width": 660,
+        "color": 7
+      },
+      "id": "14465235-090e-5a04-a089-cd3c29494717",
+      "name": "Find Garment Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        640,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Upload and place the logo\n\nUploads the logo from its URL and places it on the garment. The response has a preview image and the exact print size in mm.",
+        "height": 340,
+        "width": 440,
+        "color": 7
+      },
+      "id": "a885acf5-3bcc-539d-95b5-a95fc2f4d644",
+      "name": "Place Logo Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1340,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Prepare and check the order\n\nPrepares the order (nothing is paid or sent yet) and stops with a clear message if Tryckfritt answered with an error.",
+        "height": 340,
+        "width": 440,
+        "color": 7
+      },
+      "id": "941f1c93-57b1-5096-a0fa-d406d4799033",
+      "name": "Prepare Order Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1820,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Review and pay\n\nRedirects to the prepared order on tryckfritt.se.",
+        "height": 340,
+        "width": 260,
+        "color": 7
+      },
+      "id": "6ad7837f-b6a8-5405-8104-fd473548af09",
+      "name": "Review Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2300,
+        120
+      ]
+    }
+  ],
+  "connections": {
+    "When New Colleague Form Submitted": {
+      "main": [
+        [
+          {
+            "node": "Set Garment Parameters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Garment Parameters": {
+      "main": [
+        [
+          {
+            "node": "Start Tryckfritt Session",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start Tryckfritt Session": {
+      "main": [
+        [
+          {
+            "node": "List Available Garments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List Available Garments": {
+      "main": [
+        [
+          {
+            "node": "Find Garment and Colour",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Garment and Colour": {
+      "main": [
+        [
+          {
+            "node": "Upload Logo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload Logo": {
+      "main": [
+        [
+          {
+            "node": "Place Logo on Shirt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Place Logo on Shirt": {
+      "main": [
+        [
+          {
+            "node": "Prepare Order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Order": {
+      "main": [
+        [
+          {
+            "node": "Check Order Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Order Response": {
+      "main": [
+        [
+          {
+            "node": "Open Order for Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}
